@@ -1,0 +1,201 @@
+<!doctype html>
+
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Galaxy - Te amo</title>
+  <style>
+    :root{--bg:#03031a;--accent:#ff6b9a;--soft:#ffd1e3}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    .wrap{position:relative;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 20% 10%, rgba(255,107,154,0.06) 0%, rgba(0,0,0,0) 40%), radial-gradient(ellipse at 85% 90%, rgba(255,209,227,0.03) 0%, rgba(0,0,0,0) 40%), linear-gradient(180deg,#021 0%, #000 100%);display:flex;align-items:center;justify-content:center}
+    canvas{position:absolute;inset:0;display:block}.ui{position:relative;z-index:5;text-align:center;color:var(--soft);padding:2rem;max-width:900px}
+h1{margin:0;font-size:clamp(1.6rem,4vw,3.2rem);letter-spacing:0.02em;color:var(--accent);text-shadow:0 6px 18px rgba(255,107,154,0.08)}
+p.lead{margin:.6rem 0 1.4rem;font-size:clamp(1rem,2.2vw,1.25rem);opacity:.95}
+
+/* floating messages container */
+.messages{position:absolute;inset:0;pointer-events:none;z-index:4}
+.msg{position:absolute;white-space:nowrap;font-weight:600;padding:.25rem .6rem;border-radius:999px;background:linear-gradient(90deg, rgba(255,107,154,0.12), rgba(255,209,227,0.06));backdrop-filter:blur(2px);box-shadow:0 6px 18px rgba(0,0,0,0.32);color:var(--soft);font-size:1rem;transform:translate(-50%,-50%);}
+
+.controls{display:flex;gap:.5rem;justify-content:center;margin-top:1rem}
+.btn{background:transparent;border:1px solid rgba(255,255,255,.08);color:var(--soft);padding:.45rem .8rem;border-radius:999px;cursor:pointer;font-weight:600}
+.credits{position:fixed;left:12px;bottom:8px;color:rgba(255,255,255,.28);font-size:.78rem;z-index:6}
+
+/* gentle heart pulse */
+.heart{display:inline-block;margin-left:.5rem;transform-origin:center center}
+@keyframes pulseHeart{0%{transform:scale(1)}50%{transform:scale(1.14)}100%{transform:scale(1)}}
+
+/* responsive adjustments */
+@media (max-width:560px){.msg{font-size:.86rem;padding:.2rem .5rem}}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="bg"></canvas><div class="messages" id="messages"></div>
+
+<div class="ui" aria-hidden="false">
+  <h1>Te amo ✨<span class="heart" id="heart">❤️</span></h1>
+  <p class="lead">Eres mi galaxia, mi luz entre las estrellas. Aquí te dejo mensajes que flotan en nuestro cielo — recuerda: <strong>eres todo para mí</strong>.</p>
+  <div class="controls">
+    <button class="btn" id="shuffle">Reacomodar</button>
+    <button class="btn" id="toggle">Pausar</button>
+    <button class="btn" id="download">Descargar HTML</button>
+  </div>
+</div>
+
+<div class="credits">Hecho con cariño ✨</div>
+
+  </div>  <script>
+    // ---------- Canvas Galaxy / Stars ----------
+    const canvas = document.getElementById('bg');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+
+    const stars = [];
+    const STAR_COUNT = Math.round((w*h)/9000); // scale stars with screen
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+
+    function makeStars(){
+      stars.length=0;
+      for(let i=0;i<STAR_COUNT;i++){
+        stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+0.2,alpha:Math.random()*0.9,dx:rand(-0.05,0.05),dy:rand(-0.02,0.02)})
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,w,h);
+      // slight nebula glow
+      const g = ctx.createLinearGradient(0,0,w,h);
+      g.addColorStop(0,'rgba(6,8,30,0.12)');
+      g.addColorStop(1,'rgba(0,0,0,0.4)');
+      ctx.fillStyle=g;
+      ctx.fillRect(0,0,w,h);
+
+      // draw stars
+      for(const s of stars){
+        s.x += s.dx; s.y += s.dy;
+        if(s.x < -10) s.x = w+10; if(s.x> w+10) s.x=-10;
+        if(s.y < -10) s.y = h+10; if(s.y> h+10) s.y=-10;
+        ctx.beginPath();
+        ctx.globalAlpha = 0.9 * s.alpha;
+        ctx.fillStyle = 'white';
+        ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // occasional shooting star
+      if(Math.random()<0.007) shootingStar();
+
+      requestAnimationFrame(draw);
+    }
+
+    function shootingStar(){
+      const sx = Math.random()*w; const sy = Math.random()*h*0.5;
+      const len = rand(80,260); const ang = rand(0.2,0.7);
+      const vx = Math.cos(ang)*6; const vy = Math.sin(ang)*6;
+      let t=0;
+      const step = ()=>{
+        ctx.save();
+        ctx.globalCompositeOperation='lighter';
+        ctx.beginPath();
+        ctx.moveTo(sx+vx*t, sy+vy*t);
+        ctx.lineTo(sx+vx*t-len, sy+vy*t-len*0.4);
+        ctx.strokeStyle='rgba(255,255,255,'+ (1-t/40).toFixed(2) +')';
+        ctx.lineWidth=2;
+        ctx.stroke();
+        ctx.restore();
+        t++; if(t<40) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ---------- Floating messages ----------
+    const messagesEl = document.getElementById('messages');
+    const messages = [
+      'Te amo',
+      'Eres todo para mí',
+      'Mi vida, mi luz',
+      'Siempre tú',
+      'Contigo hasta el infinito',
+      'Mi corazón es tuyo',
+      'Eres mi paz',
+      'Amor eterno',
+      'Tu sonrisa mi hogar'
+    ];
+
+    const nodes = [];
+
+    function createMessages(){
+      messagesEl.innerHTML='';
+      nodes.length=0;
+      const count = messages.length;
+      for(let i=0;i<count;i++){
+        const el = document.createElement('div');
+        el.className='msg';
+        el.textContent = messages[i];
+        messagesEl.appendChild(el);
+        const ang = Math.random()*Math.PI*2;
+        const radius = Math.min(w,h)* (0.12 + Math.random()*0.35);
+        const speed = 0.0008 + Math.random()*0.0015;
+        const sizeScale = 0.9 + Math.random()*0.6;
+        el.style.fontSize = (1 * sizeScale) + 'rem';
+        nodes.push({el,ang,radius,centerX:w/2 + rand(-120,120),centerY:h/2 + rand(-90,90),speed,phase:Math.random()*Math.PI*2});
+      }
+    }
+
+    let last = performance.now();
+    let running = true;
+    function animateMessages(now){
+      const dt = now - last; last = now;
+      for(const n of nodes){
+        n.ang += n.speed * dt;
+        const x = n.centerX + Math.cos(n.ang + n.phase) * n.radius;
+        const y = n.centerY + Math.sin(n.ang + n.phase) * (n.radius*0.55);
+        n.el.style.left = x + 'px';
+        n.el.style.top = y + 'px';
+        // small opacity wobble
+        const o = 0.6 + 0.4*Math.abs(Math.sin((n.ang + n.phase)*1.6));
+        n.el.style.opacity = o;
+        n.el.style.transform = `translate(-50%,-50%) scale(${0.95 + 0.08*Math.sin((now/400)+n.phase)})`;
+      }
+      if(running) requestAnimationFrame(animateMessages);
+    }
+
+    // ---------- UI interactions ----------
+    document.getElementById('shuffle').addEventListener('click',()=>{
+      for(const n of nodes){
+        n.centerX = w/2 + rand(-160,160);
+        n.centerY = h/2 + rand(-140,140);
+        n.radius = Math.min(w,h)* (0.08 + Math.random()*0.45);
+        n.speed = 0.0006 + Math.random()*0.002;
+      }
+    });
+
+    const toggleBtn = document.getElementById('toggle');
+    toggleBtn.addEventListener('click', ()=>{
+      running = !running;
+      if(running){ toggleBtn.textContent='Pausar'; last = performance.now(); requestAnimationFrame(animateMessages);} else { toggleBtn.textContent='Reanudar'; }
+    });
+
+    // heart pulse
+    const heart = document.getElementById('heart');
+    setInterval(()=>{ heart.style.animation='pulseHeart 900ms ease-in-out'; setTimeout(()=>heart.style.animation='',950); }, 1200);
+
+    // Download current page as .html
+    document.getElementById('download').addEventListener('click', ()=>{
+      const blob = new Blob([`<!doctype html>\n${document.documentElement.innerHTML}`],{type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'galaxy-te-amo.html'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // resize handling
+    addEventListener('resize',()=>{w=canvas.width=innerWidth; h=canvas.height=innerHeight; makeStars(); for(const n of nodes){ n.centerX = w/2 + rand(-120,120); n.centerY = h/2 + rand(-90,90); }});
+
+    // init
+    makeStars(); createMessages(); requestAnimationFrame(draw); requestAnimationFrame(animateMessages);
+  </script></body>
+</html>
